@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Estoque</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h2 {
+      margin-top: 30px;
+    }
+
+    input, select, button {
+      width: 90%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 10px;
+      border: none;
+      font-size: 16px;
+    }
+
+    input, select {
+      background: #1e293b;
+      color: white;
+    }
+
+    button {
+      background: #22c55e;
+      color: black;
+      font-weight: bold;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: #1e293b;
+      margin: 8px;
+      padding: 12px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>📦 Estoque</h1>
+
+<h2>Movimentação</h2>
+
+<input id="produto" placeholder="Produto">
+
+<select id="tipo">
+  <option value="kg">Kg</option>
+  <option value="peça">Peça</option>
+</select>
+
+<input id="quantidade" type="number" placeholder="Quantidade">
+
+<select id="movimento">
+  <option value="Entrada">Entrada</option>
+  <option value="Saída">Saída</option>
+</select>
+
+<button onclick="registrar()">Registrar</button>
+
+<h2>Estoque Atual</h2>
+<ul id="lista"></ul>
+
+<script>
+async function registrar() {
+  await fetch('http://localhost:3000/movimentar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      produto: document.getElementById('produto').value,
+      tipo: document.getElementById('tipo').value,
+      quantidade: Number(document.getElementById('quantidade').value),
+      movimento: document.getElementById('movimento').value
+    })
+  });
+
+  carregar();
+}
+
+async function carregar() {
+  const res = await fetch('http://localhost:3000/estoque');
+  const dados = await res.json();
+
+  const lista = document.getElementById('lista');
+  lista.innerHTML = '';
+
+  dados.forEach(item => {
+    const li = document.createElement('li');
+    li.innerText = `${item.produto}: ${item.estoque}`;
+    lista.appendChild(li);
+  });
+}
+
+carregar();
+</script>
+
+</body>
+</html>
