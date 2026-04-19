@@ -1,49 +1,56 @@
 const express = require('express');
-const sqlite3 = require('sqlite3').verbose();
+const fs = require('fs');
 const cors = require('cors');
+const path = require('path');
 
 const app = express();
 app.use(express.json());
 app.use(cors());
 
-const db = new sqlite3.Database('./estoque.db');
+// IMPORTANTE: porta dinâmica pro Render
+const PORT = process.env.PORT || 3000;
 
-// Criar tabela
-db.run(`
-CREATE TABLE IF NOT EXISTS movimentacoes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  produto TEXT,
-  tipo TEXT,
-  quantidade INTEGER,
-  movimento TEXT,
-  data TEXT
-)
-`);
+const FILE = 'estoque.json';
 
-// Registrar movimentação
+// cria arquivo se não existir
+if (!fs.existsSync(FILE)) {
+  fs.writeFileSync(FILE, JSON.stringify([]));
+}
+
+// servir o index.html
+app.use(express.static(path.join(__dirname)));
+
+// listar estoque
+app.get('/estoque', (req, res) => {
+  const data = JSON.parse(fs.readFileSync(FILE));
+  res.json(data);
+});
+
+// adicionar movimentação
 app.post('/movimentar', (req, res) => {
   const { produto, tipo, quantidade, movimento } = req.body;
   const data = new Date().toLocaleString();
 
-  db.run(
-    `INSERT INTO movimentacoes (produto, tipo, quantidade, movimento, data)
-     VALUES (?, ?, ?, ?, ?)`,
-    [produto, tipo, quantidade, movimento, data],
-    () => res.send({ ok: true })
-  );
-});
+  const estoque = JSON.parse(fs.readFileSync(FILE));
 
-// Ver estoque
-app.get('/estoque', (req, res) => {
-  db.all(`
-    SELECT produto,
-    SUM(CASE WHEN movimento = 'Entrada' THEN quantidade ELSE -quantidade END) as estoque
-    FROM movimentacoes
-    GROUP BY produto
-  `, (err, rows) => {
-    res.json(rows);
+  estoque.push({
+    produto,
+    tipo,
+    quantidade,
+    movimento,
+    data
   });
+
+  fs.writeFileSync(FILE, JSON.stringify(estoque));
+
+  res.json({ ok: true });
 });
 
-const PORT = 3000;
-app.listen(PORT, () => console.log("Servidor rodando na porta " + PORT));
+// rota principal
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.listen(PORT, () => {
+  console.log(`Servidor rodando na porta ${PORT}`);
+});
